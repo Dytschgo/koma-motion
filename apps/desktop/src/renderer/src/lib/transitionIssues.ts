@@ -174,23 +174,23 @@ function assess(
   };
 }
 
-/** Assessments by identity: the same transition between the same Komas gives the same result. */
+interface AdjacentTransitionValidation {
+  readonly issues: readonly MotionIssue[];
+  assessment?: TransitionAssessment | null;
+}
+
+/** The renderer's immutable adjacent endpoints and transition determine the validation result. */
 const cache = new WeakMap<
   KomaTransition,
-  WeakMap<Koma, WeakMap<Koma, TransitionAssessment | null>>
+  WeakMap<Koma, WeakMap<Koma, AdjacentTransitionValidation>>
 >();
 
-/**
- * What is wrong with a transition between two neighbouring Komas, or `null`
- * when it plays as stored. The caller guarantees that `from` and `to` are the
- * endpoints of `transition` and follow one another in `presentation`.
- */
-export function assessTransition(
+function adjacentTransitionValidation(
   presentation: Presentation,
   transition: KomaTransition,
   from: Koma,
   to: Koma,
-): TransitionAssessment | null {
+): AdjacentTransitionValidation {
   let byFrom = cache.get(transition);
   if (byFrom === undefined) {
     byFrom = new WeakMap();
@@ -205,7 +205,35 @@ export function assessTransition(
   if (known !== undefined) {
     return known;
   }
-  const result = assess(validateTransition(transition, presentation), transition, from, to);
+  const result = { issues: validateTransition(transition, presentation) };
   byTo.set(to, result);
   return result;
+}
+
+/** Issues for a transition whose supplied endpoints are adjacent in the presentation. */
+export function validateAdjacentTransition(
+  presentation: Presentation,
+  transition: KomaTransition,
+  from: Koma,
+  to: Koma,
+): readonly MotionIssue[] {
+  return adjacentTransitionValidation(presentation, transition, from, to).issues;
+}
+
+/**
+ * What is wrong with a transition between two neighbouring Komas, or `null`
+ * when it plays as stored. The caller guarantees that `from` and `to` are the
+ * endpoints of `transition` and follow one another in `presentation`.
+ */
+export function assessTransition(
+  presentation: Presentation,
+  transition: KomaTransition,
+  from: Koma,
+  to: Koma,
+): TransitionAssessment | null {
+  const validation = adjacentTransitionValidation(presentation, transition, from, to);
+  if (validation.assessment === undefined) {
+    validation.assessment = assess(validation.issues, transition, from, to);
+  }
+  return validation.assessment;
 }
