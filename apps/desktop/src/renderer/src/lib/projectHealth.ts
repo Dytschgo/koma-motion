@@ -1,6 +1,7 @@
 import { collectAssetWarnings } from './assetHealth';
 import { type KomaProject, type ProjectWarning } from '@koma-motion/core';
 import { validateTransition } from '@koma-motion/motion-engine';
+import { validateAdjacentTransition } from './transitionIssues';
 
 export interface HealthIssue {
   readonly id: string;
@@ -33,11 +34,17 @@ export function collectHealthIssues(
       severity: 'info',
       message,
     });
-  for (const transition of project.presentation.transitions) {
-    const index = project.presentation.komas.findIndex((koma) => koma.id === transition.fromKomaId);
-    for (const [message, issue] of new Map(
-      validateTransition(transition, project.presentation).map((issue) => [issue.message, issue]),
-    )) {
+  const { presentation } = project;
+  for (const transition of presentation.transitions) {
+    const index = presentation.komas.findIndex((koma) => koma.id === transition.fromKomaId);
+    const from = presentation.komas[index];
+    const to = presentation.komas[index + 1];
+    // Broken links must be checked against the current deck order.
+    const motionIssues =
+      from !== undefined && to?.id === transition.toKomaId
+        ? validateAdjacentTransition(presentation, transition, from, to)
+        : validateTransition(transition, presentation);
+    for (const [message, issue] of new Map(motionIssues.map((issue) => [issue.message, issue]))) {
       const partial = issue.code === 'unsupportedOperation';
       issues.push({
         id: `motion:${transition.id}:${message}`,
