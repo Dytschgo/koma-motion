@@ -1,10 +1,16 @@
 import { defineConfig } from 'vitest/config';
 
+const jsonReport = process.env['KOMA_VITEST_JSON_REPORT'];
+
 export default defineConfig({
   test: {
     include: ['packages/*/src/**/*.test.{ts,tsx}', 'apps/*/src/**/*.test.{ts,tsx}'],
     environment: 'node',
     restoreMocks: true,
+    ...(jsonReport && {
+      reporters: ['default', 'json'],
+      outputFile: { json: jsonReport },
+    }),
     coverage: {
       provider: 'v8',
       // Every source file counts, including files no test imports.

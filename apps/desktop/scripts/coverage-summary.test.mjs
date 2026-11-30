@@ -51,6 +51,6 @@ test('coverage has a floor, a script and a CI step that reports it on both platf
   const workflow = await readFile(join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.match(
     workflow,
-    /name: Run unit tests\n\s+run: pnpm test:coverage && node scripts\/coverage-summary\.mjs\n/,
+    /name: Run unit tests\n\s+env:\n\s+KOMA_VITEST_JSON_REPORT: .+\n\s+run: pnpm test:coverage && node scripts\/coverage-summary\.mjs\n/,
   );
 });
