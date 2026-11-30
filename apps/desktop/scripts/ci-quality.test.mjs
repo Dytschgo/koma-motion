@@ -132,6 +132,9 @@ test('LibreOffice lanes provision the pinned tool, preserve current policy for c
   const provisioner = await readFile(join(scripts, 'provision-libreoffice.ps1'), 'utf8');
   assert.match(provisioner, /\$version = '26\.2\.6'/);
   assert.match(provisioner, /\$archiveVersion = "\$version\.3"/);
+  assert.match(provisioner, /\$installerBytes = 373252096/);
+  assert.match(provisioner, /--range', \$part\.Range, '--max-filesize', "\$\(\$part\.Bytes\)"/);
+  assert.match(provisioner, /Get-Item -LiteralPath \$part\.Path\)\.Length -ne \$part\.Bytes/);
   assert.match(provisioner, /Get-FileHash -LiteralPath \$installer -Algorithm SHA256/);
   assert.match(
     provisioner,
