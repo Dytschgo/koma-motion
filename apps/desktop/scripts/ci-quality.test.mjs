@@ -131,8 +131,12 @@ test('LibreOffice lanes provision the pinned tool, preserve current policy for c
   }
   const provisioner = await readFile(join(scripts, 'provision-libreoffice.ps1'), 'utf8');
   assert.match(provisioner, /\$version = '26\.2\.6'/);
+  assert.match(provisioner, /\$archiveVersion = "\$version\.3"/);
   assert.match(provisioner, /Get-FileHash -LiteralPath \$installer -Algorithm SHA256/);
-  assert.match(provisioner, /download\.documentfoundation\.org\/libreoffice\/stable/);
+  assert.match(
+    provisioner,
+    /downloadarchive\.documentfoundation\.org\/libreoffice\/old\/\$archiveVersion\/win\/x86_64\/\$fileName/,
+  );
 });
 
 test('the command line fails closed when the jobs page is incomplete', async () => {

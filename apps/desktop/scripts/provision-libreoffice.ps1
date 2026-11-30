@@ -1,12 +1,18 @@
 $ErrorActionPreference = 'Stop'
 $version = '26.2.6'
+$archiveVersion = "$version.3"
 # Published by The Document Foundation at the same official URL with .sha256 appended.
 $expectedHash = 'f9877032fd908beb9c0ddf06df4af5c2e85f419c42e14876c4cce5aae5fb2660'
-$installer = Join-Path $env:RUNNER_TEMP "LibreOffice_$($version)_Win_x86-64.msi"
+$fileName = "LibreOffice_${archiveVersion}_Win_x86-64.msi"
+$installer = Join-Path $env:RUNNER_TEMP $fileName
 $extract = Join-Path $env:RUNNER_TEMP "koma-libreoffice-$version"
 $log = Join-Path $env:RUNNER_TEMP 'koma-libreoffice-extract.log'
-$url = "https://download.documentfoundation.org/libreoffice/stable/$version/win/x86_64/LibreOffice_$($version)_Win_x86-64.msi"
-Invoke-WebRequest -Uri $url -OutFile $installer
+# The stable mirror rotates out older releases. The archive keeps the pinned build.
+$url = "https://downloadarchive.documentfoundation.org/libreoffice/old/$archiveVersion/win/x86_64/$fileName"
+& curl.exe --fail --location --silent --show-error --connect-timeout 30 --max-time 600 --retry 2 --retry-max-time 600 --output $installer $url
+if ($LASTEXITCODE -ne 0) {
+  throw "Could not download the pinned LibreOffice MSI (curl exited $LASTEXITCODE)."
+}
 if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
   throw 'The pinned LibreOffice MSI checksum does not match.'
 }
