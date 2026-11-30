@@ -20,6 +20,14 @@ const projectFileSchema = z.object({
 const readProject = async (path: string) =>
   projectFileSchema.parse(JSON.parse(await readFile(path, 'utf8')));
 
+async function saveAndWaitForProject(window: Page): Promise<void> {
+  // On Windows, reading the destination during Save can block its atomic replacement.
+  const saved = window.getByText('All changes saved', { exact: true });
+  await expect(saved).toBeHidden();
+  await chooseProjectCommand(window, 'Save');
+  await expect(saved).toBeVisible();
+}
+
 /** Makes the next "Open" dialog answer with several files, as a multiple selection does. */
 async function answerOpenDialogWith(
   application: ElectronApplication,
@@ -105,8 +113,7 @@ test('attach files in chat, review both outputs, save and apply as one undoable 
     await window.getByRole('button', { name: 'Create a project' }).click();
     const projectPath = join(directory, 'first.koma');
     await answerSaveDialog(application, projectPath);
-    await chooseProjectCommand(window, 'Save');
-    await expect.poll(() => readFile(projectPath, 'utf8').catch(() => '')).not.toBe('');
+    await saveAndWaitForProject(window);
     const before = await readFile(projectPath, 'utf8');
     const original = await readProject(projectPath);
 
@@ -201,11 +208,11 @@ test('attach files in chat, review both outputs, save and apply as one undoable 
 
     // Applied to the project: kit, logo and instructions.
     expect(await readFile(projectPath, 'utf8')).toBe(before);
-    await chooseProjectCommand(window, 'Save');
-    await expect
-      .poll(async () => (await readProject(projectPath)).systemInstructions)
-      .toBe('Reviewed: one idea per Koma, navy backgrounds, short headlines.');
+    await saveAndWaitForProject(window);
     const applied = await readProject(projectPath);
+    expect(applied.systemInstructions).toBe(
+      'Reviewed: one idea per Koma, navy backgrounds, short headlines.',
+    );
     expect(applied.brandKit).toMatchObject({
       name: 'Northstar Studio',
       tone: 'Clear, calm and confident',
@@ -217,19 +224,15 @@ test('attach files in chat, review both outputs, save and apply as one undoable 
     // One Undo takes back kit, logo and instructions together.
     await window.getByRole('button', { name: 'Undo' }).click();
     await expect(window.getByRole('button', { name: 'Undo' })).toBeDisabled();
-    await chooseProjectCommand(window, 'Save');
-    await expect
-      .poll(async () => (await readProject(projectPath)).brandKit.name)
-      .toBe(original.brandKit.name);
+    await saveAndWaitForProject(window);
     const undone = await readProject(projectPath);
+    expect(undone.brandKit.name).toBe(original.brandKit.name);
     expect(undone.systemInstructions ?? '').toBe(original.systemInstructions ?? '');
     expect(undone.brandKit.logoAssetId).toBeNull();
     expect(undone.assets).toEqual([]);
     await window.getByRole('button', { name: 'Redo' }).click();
-    await chooseProjectCommand(window, 'Save');
-    await expect
-      .poll(async () => (await readProject(projectPath)).brandKit.name)
-      .toBe('Northstar Studio');
+    await saveAndWaitForProject(window);
+    expect((await readProject(projectPath)).brandKit.name).toBe('Northstar Studio');
 
     // Another project reuses the saved profile from the library.
     await chooseProjectCommand(window, 'New');
@@ -248,8 +251,7 @@ test('attach files in chat, review both outputs, save and apply as one undoable 
     ).toBeVisible();
     const secondPath = join(directory, 'second.koma');
     await answerSaveDialog(application, secondPath);
-    await chooseProjectCommand(window, 'Save');
-    await expect.poll(() => readFile(secondPath, 'utf8').catch(() => '')).not.toBe('');
+    await saveAndWaitForProject(window);
     const second = await readProject(secondPath);
     expect(second.systemInstructions).toBe(
       'Reviewed: one idea per Koma, navy backgrounds, short headlines.',
