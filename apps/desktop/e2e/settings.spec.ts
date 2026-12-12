@@ -80,6 +80,36 @@ test('groups categories by where they are stored and moves with the keyboard', a
   expect(running.problems).toEqual([]);
 });
 
+test('keeps project and presentation shortcuts behind Settings until it closes', async () => {
+  const { window, application, directory } = running;
+  await window.getByRole('button', { name: 'Create a project' }).click();
+  await window.getByRole('button', { name: 'Add Koma' }).click();
+  const path = join(directory, 'keyboard-save.koma');
+  await answerSaveDialog(application, path);
+  await chooseProjectCommand(window, 'Settings');
+  const dialog = settings(window);
+  const instructions = category(window, 'Instructions');
+  await instructions.focus();
+
+  await window.keyboard.press('F5');
+  await expect(window.getByRole('dialog', { name: 'Presentation', exact: true })).toHaveCount(0);
+  await expect(instructions).toBeFocused();
+
+  for (const shortcut of ['n', 'o', 's', 'Shift+s']) {
+    await window.keyboard.press(`ControlOrMeta+${shortcut}`);
+    await expect(instructions).toBeFocused();
+    await expect(window.getByRole('dialog', { name: 'Discard unsaved changes?' })).toHaveCount(0);
+  }
+  await expect(readFile(path, 'utf8')).rejects.toHaveProperty('code', 'ENOENT');
+
+  await window.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await window.keyboard.press('ControlOrMeta+s');
+  await expect(window.getByText('All changes saved', { exact: true })).toBeVisible();
+  expect(JSON.parse(await readFile(path, 'utf8'))).toHaveProperty('presentation.komas.length', 1);
+  expect(running.problems).toEqual([]);
+});
+
 test('project settings are saved in the project and can be undone', async () => {
   const { window, application, directory } = running;
   await window.getByRole('button', { name: 'Create a project' }).click();
