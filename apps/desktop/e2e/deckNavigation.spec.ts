@@ -100,9 +100,9 @@ test('searches a 100-Koma deck by metadata with narrow keyboard navigation, focu
   await dialog.getByLabel('Find a Koma').fill('quarterly REVENUE');
   const results = dialog.getByRole('list', { name: 'Deck overview', exact: true });
   await expect(results.getByRole('button')).toHaveCount(1);
-  await expect(
-    results.getByRole('button', { name: 'Koma 50: Chapter 50', exact: true }),
-  ).toBeVisible();
+  const revenue = results.getByRole('button', { name: 'Koma 50: Chapter 50', exact: true });
+  await expect(revenue).toBeVisible();
+  await expect(revenue).toHaveAccessibleDescription('Explain quarterly revenue');
   await dialog.getByLabel('Find a Koma').press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();

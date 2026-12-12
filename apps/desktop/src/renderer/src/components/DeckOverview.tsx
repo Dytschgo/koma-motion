@@ -134,6 +134,9 @@ function OverviewContent({
                 <button
                   type="button"
                   aria-label={`Koma ${String(number)}: ${koma.title || 'Untitled Koma'}`}
+                  aria-describedby={
+                    koma.purpose ? `${resultId}-purpose-${String(number)}` : undefined
+                  }
                   aria-current={koma.id === selectedKoma?.id ? 'true' : undefined}
                   tabIndex={koma.id === tabStop?.koma.id ? 0 : -1}
                   className="deck-overview-row"
@@ -165,7 +168,10 @@ function OverviewContent({
                       {koma.title || 'Untitled Koma'}
                     </span>
                     {koma.purpose && (
-                      <span className="mt-0.5 line-clamp-2 text-sm wrap-anywhere text-ink-400">
+                      <span
+                        id={`${resultId}-purpose-${String(number)}`}
+                        className="mt-0.5 line-clamp-2 text-sm wrap-anywhere text-ink-400"
+                      >
                         {koma.purpose}
                       </span>
                     )}
