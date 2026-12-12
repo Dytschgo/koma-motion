@@ -1,72 +1,93 @@
-# Real Claude Code generation
+# Live CLI generation
 
-This is a separate, opt-in workflow. Use it only when the user has requested
-real generation through their locally signed-in Claude Code CLI. It sends a
-synthetic brief to Anthropic using that account. Keep the standard mock
-verification workflow free of `KOMA_LIVE_*` variables.
+Run this workflow only with explicit authorization to send a synthetic brief
+through an existing signed-in Codex CLI or Claude Code session. Use it on one
+machine and run one native suite at a time. The runner does not change login
+or account settings.
 
 ## Prepare
 
-Record the source revision and any local changes. Install dependencies with
-`pnpm install --frozen-lockfile`, then run `pnpm build` from the repository
-root. Building must report `Built Koma Motion into apps/desktop/out`.
+From the repository root, run:
 
-Check `claude --version`. Installation detection does not prove sign-in;
-if generation reports an authentication error, report it rather than changing
-the user's account or credentials. Leave `KOMA_LIVE_MODEL` unset to use the
-CLI's default model.
-
-## Run on Windows
-
-Run serially with other Electron verification sessions:
-
-```powershell
-$env:KOMA_LIVE_E2E = 'claude-code'
-$komaLiveEvidence = Join-Path $env:TEMP ('koma-live-' + [guid]::NewGuid().ToString('N'))
-$env:KOMA_LIVE_OUTPUT_DIR = $komaLiveEvidence
-try {
-  pnpm --filter @koma-motion/desktop exec playwright test live.spec.ts --output "$komaLiveEvidence/native-results"
-} finally {
-  Write-Host "Live generation evidence: $komaLiveEvidence"
-  Remove-Item Env:KOMA_LIVE_E2E, Env:KOMA_LIVE_OUTPUT_DIR -ErrorAction SilentlyContinue
-}
+```sh
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
-The test creates a unique Electron profile, selects Claude Code, sets the
-project's time limit to 600 seconds, and requests three Komas for a fictional
-cafe. It waits for generation to finish, then checks visible text, edits a
-text element, exercises Undo/Redo, saves and reopens the edit, previews both
-transitions, and checks for renderer errors. The app's normal validation and
-CLI restrictions remain active.
+The build must report `Built Koma Motion into apps/desktop/out`. Check the
+requested CLI version and make sure no `KOMA_LIVE_*` variables are set.
+Installation and the CLI's model catalog alone do not prove access.
 
-Preview durations are set to two seconds in the reopened copy so automation
-can observe playback. Those duration edits are not saved; the evidence
-projects retain their generated durations.
+## Run
 
-## Evidence and cleanup
+Pass an absolute evidence root outside the checkout. The commands work in a
+desktop session on Windows, macOS and Linux with the required Electron
+libraries and a display. On an isolated Linux X11 display with integral
+scaling, set `KOMA_SCREENSHOTS=1` if the test-only half-scale override prevents
+the renderer's dimensions from matching the native window.
 
-Use a fresh absolute output directory per run. The test writes fixed names:
-`claude-code.koma`, `claude-code-edited.koma`, Koma screenshots,
-`reopened.png`, and `verification.json`. The original project retains the
-AI result; the edited copy demonstrates persistence. Inspect the screenshots
-for readable layout and clipping; automated assertions do not establish
-visual quality or factual accuracy.
+```sh
+pnpm --filter @koma-motion/desktop test:e2e:live codex /absolute/evidence/root
+pnpm --filter @koma-motion/desktop test:e2e:live claude-code /absolute/evidence/root
+```
 
-The harness closes only its own application and removes its temporary
-profile. Evidence in `KOMA_LIVE_OUTPUT_DIR` survives teardown and subsequent
-Playwright runs. Without that variable, evidence goes into
-`apps/desktop/test-results/live`, which the next test run clears. Report the
-source revision, CLI version, platform, selected model or CLI default, test
-result, and evidence location. Do not include account identifiers or keys.
+These run `gpt-6.3-astra` and `claude-opus-5-5`, respectively. An optional
+third argument is an explicit model ID. The workflow selects the exact ID in
+the app, using its custom-ID field when necessary. It verifies the observed
+CLI launch and reported model as well as the persisted provider, configured
+model, request and generation status. The saved generation-history format
+records the provider and status, while the project configuration stores the
+model selection. The runner never retries the test with another model.
+The provider's existing response validation and repair logic remains active.
 
-Open the original `.koma` file in the built app to try the generated deck.
-Open/Save dialogs in the automated test are stubbed; file handling is real.
-This workflow does not exercise PowerPoint export. Codex live generation and
-macOS Claude generation are not covered by it.
+To exercise the shared UI workflow offline, use `live.spec.ts` with
+`--grep "offline mock"`, no live variables, and a new external output
+directory as described in the main verification skill. The mock verifies
+click-through and persistence with its deterministic sample. It does not
+evaluate whether an external model followed the synthetic Harbor Cafe brief.
+
+## Evidence
+
+Each invocation creates a separate run folder, with `run.json` for source
+identity, model, CLI version and exit status, `report.json` for Playwright,
+and the test's native results under `native-results`. On a dirty checkout,
+retain a safe patch separately. The test preserves the original deck when
+the app can save it, the edited deck, Koma and Presentation captures, reopen
+and failure captures, and `verification.json` describing the phase, timing,
+model attempts and outcome. A CLI report verifies the identity the CLI
+exposes to the test; the service's internal routing is outside this check.
+
+Inspect the captures for readable and useful layout. Automated checks
+verify headline order, body copy, two numbered opening-day actions, visible
+text bounds, editing, Undo/Redo, save/reopen,
+both editor previews and every Presentation Next click. The report lists
+topic keyword signals separately as review cues. Editor previews
+use two-second durations only in the open copy. The saved projects retain
+the model's original durations. The workflow stubs only the native file
+picker selection, so it covers persistence through the real application
+without verifying the OS dialogs.
+
+The run uses zero Playwright retries. It returns success only after Playwright
+reports one passing result and that result includes a completed verification
+for the exact provider and model. Keep the failed attempt before a
+manual retry and retry only for a diagnosed, recoverable error. Keep the
+evidence private until checked for incidental account or local details.
+
+## Existing direct Claude invocation
+
+The earlier direct invocation still works with `KOMA_LIVE_E2E=claude-code`
+and an optional `KOMA_LIVE_MODEL`. Omitting the ID in that form explicitly
+uses the signed-in CLI default. This does not apply to the exact-model runner
+above. Preserve the previous evidence path with `KOMA_LIVE_OUTPUT_DIR`.
+The direct test writes `claude-code.koma`, `claude-code-edited.koma`,
+`verification.json` and the captures there. Without an output override it
+uses `apps/desktop/test-results/live`. Run `live.spec.ts` with
+`--grep "exact live CLI model"` to isolate it from the separate starter
+tests. For a guarded exact-model outcome use `test:e2e:live`.
 
 ## Starters
 
-`starters.live.spec.ts` generates each built-in starter with the same opt-in
+`starters.live.spec.ts` generates each built-in starter with Claude Code using its separate opt-in
 variables and keeps `<starter>.koma`, a screenshot per Koma, two frames per
 transition, a video and `verification.json` in `KOMA_LIVE_OUTPUT_DIR/<starter>`.
 `KOMA_LIVE_STARTER=solar-system|finance-report|rapunzel` runs one starter.

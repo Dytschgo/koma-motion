@@ -124,7 +124,8 @@ If a named spec is absent from the checkout, report that prerequisite; do not si
 
 ## Separately requested real generation
 
-[Real Claude Code generation](live-generation.md) is a separate opt-in path
-for an explicit request to use the user's signed-in CLI. It is not part of
-the mock workflow above or ordinary CI. It retains the real generated deck
-and verifies editing, save/reopen, and transition preview.
+[Live CLI generation](live-generation.md) is a separate opt-in path
+for an explicit request to use the user's signed-in Codex CLI or Claude Code.
+Live generation is outside the mock workflow and ordinary CI. The opt-in
+runner retains the generated deck and checks editing, save/reopen, transition
+preview, and Presentation click-through.

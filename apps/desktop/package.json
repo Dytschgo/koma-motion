@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.integration.json",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "test:e2e": "playwright test",
+    "test:e2e:live": "node scripts/live-model-e2e.mjs",
     "test:packaged": "playwright test --config playwright.packaged.config.ts"
   },
   "devDependencies": {
