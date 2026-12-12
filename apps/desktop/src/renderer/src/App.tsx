@@ -87,22 +87,22 @@ function useApplicationEvents(): void {
         useUiStore.getState().confirmation === null
       ) {
         event.preventDefault();
-        usePresenterStore.getState().start(event.shiftKey ? 'selected' : 'beginning');
+        if (document.querySelector('dialog:modal') === null) {
+          usePresenterStore.getState().start(event.shiftKey ? 'selected' : 'beginning');
+        }
         return;
       }
       if (!(event.ctrlKey || event.metaKey) || event.altKey) {
         return;
       }
       const key = event.key.toLowerCase();
-      if (key === 's') {
+      if (key === 's' || key === 'o' || key === 'n') {
         event.preventDefault();
-        void (event.shiftKey ? saveProjectAs() : saveProject());
-      } else if (key === 'o') {
-        event.preventDefault();
-        void openProject();
-      } else if (key === 'n') {
-        event.preventDefault();
-        void createNewProject();
+        // Native modal dialogs make the editor inert, but key events still bubble to the window.
+        if (document.querySelector('dialog:modal') !== null) return;
+        if (key === 's') void (event.shiftKey ? saveProjectAs() : saveProject());
+        else if (key === 'o') void openProject();
+        else void createNewProject();
       } else if (key === 'z' && !isEditingText(event.target)) {
         // Text fields keep their own undo while they are being edited.
         event.preventDefault();
